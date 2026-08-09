@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DevForge.Api/DevForge.Api.csproj" />
+    <Project Path="src/DevForge.Application/DevForge.Application.csproj" />
+    <Project Path="src/DevForge.Domain/DevForge.Domain.csproj" />
+    <Project Path="src/DevForge.Infrastructure/DevForge.Infrastructure.csproj" />
+    <Project Path="src/DevForge.SharedKernel/DevForge.SharedKernel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DevForge.ArchitectureTests/DevForge.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>
