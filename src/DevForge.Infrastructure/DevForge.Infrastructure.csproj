@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DevForge.Application\DevForge.Application.csproj" />
+    <ProjectReference Include="..\DevForge.Domain\DevForge.Domain.csproj" />
+    <ProjectReference Include="..\DevForge.SharedKernel\DevForge.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
