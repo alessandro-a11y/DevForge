@@ -1,175 +1,144 @@
 # DevForge 🚀
 
-![License](https://img.shields.io/github/license/your-org/DevForge?color=brightgreen) ![Version](https://img.shields.io/github/v/tag/your-org/DevForge?label=version&color=blue) ![Build Status](https://img.shields.io/github/actions/workflow/status/your-org/DevForge/.github/workflows/ci.yml?branch=main&label=CI&logo=github) ![Docker Pulls](https://img.shields.io/docker/pulls/your-org/devforge?label=Docker%20Pulls&logo=docker) ![.NET](https://img.shields.io/badge/.NET-8.0-blue?logo=dotnet) ![Platform](https://img.shields.io/badge/Platform-Windows%20|%20Linux%20|%20macOS-lightgrey)
+![.NET](https://img.shields.io/badge/.NET-10.0-blue?logo=dotnet)
+![Build Status](https://img.shields.io/github/actions/workflow/status/alessandro-a11y/DevForge/ci.yml?branch=main&label=CI&logo=github)
+![License](https://img.shields.io/github/license/alessandro-a11y/DevForge?color=brightgreen)
+![Status](https://img.shields.io/badge/status-em%20desenvolvimento-yellow)
 
----  
+> ⚠️ **Projeto em desenvolvimento ativo.** Este README reflete o estado real do código a cada momento — nada aqui descreve funcionalidade planejada como se já existisse. Veja o [roadmap completo](docs/sprints/SPRINTS.md) para o que está pronto e o que vem a seguir.
 
-## 📖 Visão de Negócio  
+---
 
-**DevForge** é uma plataforma **end‑to‑end** para gerenciamento inteligente de aprendizado e performance profissional. Ela permite que organizações e profissionais:
+## 📖 O que é o DevForge
 
-* **Definam regras de negócio** (achievements, métricas, notificações) por meio de uma linguagem de expressão declarativa.
-* **Coletem e avaliem fatos** (estudos, projetos, habilidades) em tempo real.
-* **Automatizem fluxos de recompensa** (badges, scores, alerts) sem código adicional.
+**DevForge** é uma API backend-only, open source, que modela a evolução técnica e profissional de um desenvolvedor como **fatos e regras**, não como tarefas. Registros de estudo, projetos e certificados alimentam um motor de regras que decide sozinho: libera conquistas, recalcula scores, gera notificações — tudo baseado em `Rule`s e `Metric`s configuráveis via API, sem precisar de deploy pra mudar uma regra de negócio.
 
-A solução combina **Clean Architecture**, **CQRS** e **Event‑Driven** para garantir alta escalabilidade, rastreabilidade completa e facilidade de manutenção.
+Sem frontend. Toda a superfície de uso é a API, consumida via Swagger/Postman/Insomnia.
 
----  
+📚 Documentação completa:
+- [`docs/specs/SPEC.md`](docs/specs/SPEC.md) — produto, domínio, regras de negócio
+- [`docs/specs/RULE_ENGINE.md`](docs/specs/RULE_ENGINE.md) — ciclo de vida do motor de regras
+- [`docs/specs/EXPRESSION_LANGUAGE.md`](docs/specs/EXPRESSION_LANGUAGE.md) — gramática da linguagem de expressão
+- [`docs/sprints/SPRINTS.md`](docs/sprints/SPRINTS.md) — roadmap de desenvolvimento, sprint por sprint
 
-## 🏗️ Diagrama de Arquitetura  
+---
 
-```mermaid
-graph TD
-    subgraph API
-        A[DevForge.Api] --> B[Controllers]
-        B --> C[Jwt Auth]
-    end
+## ✅ Status atual — Sprint 0 (Foundation)
 
-    subgraph Application
-        D[DevForge.Application] --> E[Commands & Queries]
-        E --> F[MediatR]
-        F --> G[Behaviors (Validation, Logging, Transaction)]
-    end
+| Item | Status |
+|---|---|
+| Solution + 5 projetos (Clean Architecture) | ✅ |
+| Testes de arquitetura (NetArchTest) protegendo as camadas | ✅ |
+| Docker (API + PostgreSQL) | ✅ |
+| Swagger UI | ✅ |
+| Health Check (`/health`) | ✅ |
+| Versionamento de API (`/api/v1/...`) | ✅ |
+| Serilog estruturado | ✅ |
+| CI (GitHub Actions: build + testes) | ✅ |
+| Domínio, Rule Engine, Expression Language, endpoints reais | 🔜 Sprints 1–9 |
 
-    subgraph Domain
-        H[DevForge.Domain] --> I[Aggregates]
-        I --> J[Domain Events]
-        H --> K[FactSystem (FactRegistry, FactTemplate)]
-    end
+Nenhum endpoint de negócio existe ainda — o Swagger sobe vazio de propósito. O que está pronto é a fundação técnica.
 
-    subgraph SharedKernel
-        L[DevForge.SharedKernel] --> M[Result<T>, Guard, Specification, ExpressionEngine]
-    end
+---
 
-    subgraph Infrastructure
-        N[DevForge.Infrastructure] --> O[EF Core / PostgreSQL]
-        N --> P[Repositories (in‑memory ↔ PostgreSQL)]
-        N --> Q[Outbox & Event Bus]
-    end
+## 🏗️ Arquitetura
 
-    subgraph RuleEngine
-        R[DevForge.RuleEngine] --> S[RuleCatalog]
-        S --> T[Pipeline (Filter → FactCollector → Evaluator → Consequence)]
-    end
+Clean Architecture com 5 projetos, dependência estritamente unidirecional (validada em CI a cada push):
 
-    subgraph Tests
-        U[DevForge.Tests] --> V[Unit Tests]
-        U --> W[ArchitectureTests (NetArchTest)]
-        U --> X[Integration Tests (Testcontainers)]
-    end
-
-    A --> D
-    D --> H
-    H --> R
-    R --> N
-    N --> O
-    O --> A
+```
+DevForge.Api            → controllers, versionamento, Swagger
+DevForge.Application     → casos de uso (CQRS/MediatR), orquestração do Rule/Metric Engine
+DevForge.Domain          → Rule, Metric, Achievement, StudySession, Project, etc.
+DevForge.Infrastructure  → EF Core, PostgreSQL, repositórios
+DevForge.SharedKernel    → Entity, AggregateRoot, ValueObject, Result<T>, ExpressionContext
 ```
 
----  
+`Domain` não referencia `Application`/`Infrastructure`/`Api`. `Application` não referencia `Infrastructure`/`Api`. Essas regras são testadas em `tests/DevForge.ArchitectureTests`, não são só convenção.
 
-## ⚙️ Guia de Instalação & Deploy  
+O motor de regras (`Rule`/`Metric` como dado, interpretados por uma linguagem de expressão estilo NCalc) é o diferencial arquitetural do projeto — detalhes completos em [`RULE_ENGINE.md`](docs/specs/RULE_ENGINE.md) e [`EXPRESSION_LANGUAGE.md`](docs/specs/EXPRESSION_LANGUAGE.md).
 
-### Pré‑requisitos  
+---
 
-| Ferramenta | Versão mínima |
-|------------|----------------|
-| **Git** | 2.40+ |
-| **Docker Desktop** | 24.0+ |
-| **.NET SDK** | 8.0 |
-| **Node (opcional – Swagger UI)** | 20.x |
-| **WSL (Windows)** | Ubuntu 22.04 (para scripts de build) |
+## ⚙️ Rodando localmente
 
-### Passo a passo  
+### Pré-requisitos
+- [.NET SDK 10.0](https://dotnet.microsoft.com/download)
+- [Docker](https://www.docker.com/) (com WSL2 no Windows)
 
-1. **Clonar o repositório**  
-   ```bash
-   git clone https://github.com/<YOUR_ORG>/DevForge.git
-   cd DevForge
-   ```
+### Opção A — via Docker Compose (API + Postgres, tudo em container)
 
-2. **Restaurar dependências**  
-   ```bash
-   dotnet restore
-   ```
+```bash
+git clone https://github.com/alessandro-a11y/DevForge.git
+cd DevForge
+docker compose -f docker/docker-compose.yml up -d --build
+```
+API disponível em `http://localhost:5000`, Swagger em `http://localhost:5000/swagger`.
 
-3. **Compilar a solução**  
-   ```bash
-   dotnet build -c Release
-   ```
+### Opção B — API local + Postgres em container
 
-4. **Criar variáveis de ambiente** *(exemplo)*
-   ```bash
-   export ConnectionStrings__Postgres="Host=localhost;Port=5432;Database=devforge;Username=dev;Password=secret"
-   export JwtSettings__Key="YourSuperSecretKey"
-   ```
+Sobe só o banco:
+```bash
+docker compose -f docker/docker-compose.yml up -d postgres
+```
 
-5. **Iniciar os serviços com Docker Compose**  
-   ```bash
-   docker compose -f docker/docker-compose.yml up -d
-   ```
+Configura a connection string via [User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets) (nunca commitada):
+```bash
+cd src/DevForge.Api
+dotnet user-secrets set "ConnectionStrings:DevForge" "Host=localhost;Port=5432;Database=devforge;Username=devforge;Password=devforge"
+```
 
-6. **Aplicar migrações**  
-   ```bash
-   dotnet ef database update --project src/DevForge.Infrastructure
-   ```
+Roda a API:
+```bash
+dotnet run
+```
+API disponível na porta que aparecer no console (ex.: `http://localhost:5272`), Swagger em `/swagger`.
 
-7. **Executar a API**  
-   ```bash
-   dotnet run --project src/DevForge.Api
-   ```
+### Verificando que subiu
 
-8. **Acessar o Swagger**  
-   <http://localhost:5000/swagger>
+```bash
+curl http://localhost:5272/health   # ou :5000 se via Docker
+```
+Deve responder `Healthy`.
 
-### Deploy em Produção  
+### Rodando os testes
 
-| Ambiente | Estratégia |
-|----------|------------|
-| **Docker Swarm / Kubernetes** | Use o `Dockerfile` em `src/DevForge.Api` + `helm` chart (disponível em `charts/devforge`) |
-| **CI/CD** | GitHub Actions (`.github/workflows/ci.yml`) executa build, testes, análise estática e publica a imagem Docker no GitHub Container Registry |
-| **Observability** | OpenTelemetry + Jaeger (docker‑compose já inclui `jaeger`) |
-| **Escalabilidade** | Horizontal pod autoscaling baseado em métricas de CPU/Memory |
+```bash
+dotnet test
+```
 
----  
+---
 
-## 🧪 Estratégia de Testes & Boas Práticas  
+## 🗺️ Roadmap
 
-| Tipo | Ferramenta | Cobertura |
-|------|------------|-----------|
-| **Unit Tests** | xUnit, Moq | 80 %+ |
-| **Arquitetura** | NetArchTest | Validação de dependências entre `Api → Application → Domain → Infrastructure` |
-| **Integração** | Testcontainers (PostgreSQL) | Verifica pipeline completa do Rule Engine |
-| **Static Analysis** | SonarQube, Roslyn Analyzers | Qualidade de código |
-| **Code Coverage** | coverlet + ReportGenerator | Relatório em `coverage/` |
+O projeto é construído deliberadamente **motor primeiro, CRUD depois** — a linguagem de expressão e o pipeline do Rule Engine nascem antes de qualquer entidade de domínio "comum" (User, Study, Project), porque são eles o diferencial técnico do projeto. Ordem completa e justificativa de cada sprint em [`docs/sprints/SPRINTS.md`](docs/sprints/SPRINTS.md).
 
-**Práticas adotadas**  
+| Sprint | Entregável |
+|---|---|
+| 0 | Foundation ✅ |
+| 1 | Shared Kernel |
+| 2 | Expression Language (Lexer/Parser/AST) |
+| 3 | Expression Evaluator |
+| 4 | Domain Foundation (Rule, Metric, Achievement) |
+| 4.5 | Fact System |
+| 5 | Rule Engine |
+| 6 | Core Domain (Study, Project, Skill...) |
+| 7 | Persistence |
+| 8 | Application (CQRS) |
+| 9 | API |
 
-* **Clean Architecture** – camadas bem definidas, dependência unidirecional.  
-* **Domain‑Driven Design** – Aggregates, Value Objects, Domain Events.  
-* **ADR (Architecture Decision Records)** – todas as decisões críticas documentadas (`docs/adr/`).  
-* **CQRS + Mediatr** – separação clara de comandos e consultas.  
-* **Idempotência** – garantida nas escrituras de `UserAchievement`, `ScoreSnapshot` e `Notification`.  
-* **Versionamento de regras** – cada `Rule`/`Metric` possui `Version` e `Key`.  
-* **Eventual Consistency** – Outbox pattern para entrega confiável de eventos.  
+---
 
----  
+## 🤝 Contribuindo
 
-## 🤝 Contribuindo  
+Projeto aberto a contribuições. Antes de abrir um PR:
+1. Rode `dotnet test` — testes de arquitetura incluídos, um PR que quebra a direção de dependência entre camadas não passa.
+2. Siga [Conventional Commits](https://www.conventionalcommits.org/) nas mensagens.
+3. Se a mudança envolve uma decisão arquitetural relevante, documente em `docs/adr/`.
 
-1. **Fork** o repositório e crie um branch `feature/<nome>`  
-2. **Siga** o padrão de commits Conventional Commits  
-3. **Rode** todos os testes (`dotnet test`) antes de abrir o Pull Request  
-4. **Atualize** a documentação (`docs/`) e o **Changelog** (`CHANGELOG.md`)  
+Guia de contribuição detalhado ainda será escrito (`CONTRIBUTING.md`) — por enquanto, abra uma issue antes de PRs grandes pra alinhar escopo.
 
-Consulte `CONTRIBUTING.md` para detalhes sobre linting, versionamento semântico e revisões de código.
+---
 
----  
+## 📜 Licença
 
-## 📜 Licença  
-
-Distribuído sob a licença **MIT**. Veja o arquivo `LICENSE` para mais detalhes.
-
----  
-
-*Construído com paixão, pensado para performance e preparado para o futuro.*
+*A definir.* Projeto pensado para ser open source; a licença específica (MIT, Apache 2.0, etc.) será escolhida e adicionada em breve.
