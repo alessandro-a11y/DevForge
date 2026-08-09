@@ -1,0 +1,34 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: devforge-postgres
+    environment:
+      POSTGRES_DB: devforge
+      POSTGRES_USER: devforge
+      POSTGRES_PASSWORD: devforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - devforge-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/DevForge.Api/Dockerfile
+    container_name: devforge-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DevForge: "Host=postgres;Database=devforge;Username=devforge;Password=devforge"
+    ports:
+      - "5000:8080"
+
+volumes:
+  devforge-pgdata:
